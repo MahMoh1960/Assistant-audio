@@ -1,0 +1,11 @@
+{
+  "name": "Assistant Audio Pro",
+  "short_name": "AudioPro",
+  "description": "Fusionner, découper, nettoyer et modifier des fichiers audio en français.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b192c",
+  "theme_color": "#0b192c",
+  "lang": "fr"
+}
