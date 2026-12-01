@@ -21,6 +21,12 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Install Gradle and sync web assets
+        run: |
+          sudo apt-get update && sudo apt-get install -y gradle
+          mkdir -p app/src/main/assets
+          cp index.html app/src/main/assets/index.html
+
       - name: Build Debug APK
         run: gradle assembleDebug --stacktrace
 
