@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0b192c">
+<link rel="manifest" href="manifest.json">
+<title>Assistant Audio Pro</title>
+<style>
+  :root {
+    --bg: #0b192c;
+    --bg-card: #11243e;
+    --bg-card-2: #173052;
+    --accent: #ffcc00;
+    --accent-soft: rgba(255, 204, 0, 0.16);
+    --text: #ffffff;
+    --muted: #b7c6db;
+    --border: rgba(255, 204, 0, 0.24);
+    --danger: #ff6b6b;
+  }
+  body.light-theme {
+    --bg: #f4f7fb;
+    --bg-card: #ffffff;
+    --bg-card-2: #e9eff7;
+    --accent: #b88600;
+    --accent-soft: rgba(184, 134, 0, 0.14);
+    --text: #0b192c;
+    --muted: #4b5d76;
+    --border: rgba(11, 25, 44, 0.16);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 92px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 32px; height: 32px; flex-shrink: 0; }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; color: var(--accent); }
+  .brand small { display: block; font-size: 11px; color: var(--muted); }
+  .top-actions { display: flex; gap: 6px; }
+  button {
+    background: var(--bg-card-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 11px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.primary {
+    background: var(--accent);
+    color: #0b192c;
+    border-color: var(--accent);
+  }
+  .container { max-width: 900px; margin: 0 auto; padding: 12px; }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .tab-btn {
+    padding: 10px 6px;
+    text-align: center;
+    border-radius: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .tab-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-card-2);
+    color: var(--text);
+    font-size: 13px;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  canvas {
+    width: 100%;
+    height: 150px;
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: block;
+    touch-action: none;
+  }
+  .track-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+  .track-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: grab;
+  }
+  .track-meta { flex: 1; min-width: 0; }
+  .track-name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-sub { font-size: 11px; color: var(--muted); }
+  .pill {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .hint { font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .status-bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 25;
+    background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .status-txt { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hidden { display: none !important; }
+  .badge-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    background: var(--bg-card-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 36 36" fill="none">
+      <rect x="2" y="2" width="32" height="32" rx="9" fill="#0b192c" stroke="#ffcc00" stroke-width="2"/>
+      <rect x="8" y="14" width="3" height="8" rx="1.5" fill="#ffcc00"/>
+      <rect x="13" y="9" width="3" height="18" rx="1.5" fill="#ffcc00"/>
+      <rect x="18" y="6" width="3" height="24" rx="1.5" fill="#ffcc00"/>
+      <rect x="23" y="11" width="3" height="14" rx="1.5" fill="#ffcc00"/>
+      <rect x="28" y="15" width="2" height="6" rx="1" fill="#ffcc00"/>
+    </svg>
+    <div>
+      <h1>Assistant Audio Pro</h1>
+      <small>Studio local · Fusion, Découpe & Effets</small>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btnUndo" title="Annuler">↶</button>
+    <button id="btnRedo" title="Rétablir">↷</button>
+    <button id="btnTheme" title="Mode sombre / clair">🌓</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="fusion">1. Fusion</button>
+    <button class="tab-btn" data-tab="decoupe">2. Découpe</button>
+    <button class="tab-btn" data-tab="effets">3. Modifications</button>
+    <button class="tab-btn" data-tab="export">4. Export & Studio</button>
+  </div>
+
+  <section id="tab-fusion" class="tab-panel">
+    <div class="card">
+      <h2><span>Sources audio & Enregistreur</span><span class="pill" id="trackCount">0 piste</span></h2>
+      <div class="row">
+        <label class="primary" style="padding:9px 13px;border-radius:10px;font-weight:700;color:#0b192c;cursor:pointer;margin:0;">
+          + Ajouter des fichiers
+          <input id="fileInput" type="file" accept="audio/*" multiple hidden>
+        </label>
+        <button id="btnRecord">🎙 Enregistrer micro</button>
+        <button id="btnStopRec" class="hidden" style="border-color:var(--danger);color:var(--danger);">⏹ Arrêter</button>
+        <button id="btnDemoTone">♪ Note test</button>
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <label>Fondu enchaîné (crossfade) : <strong id="xfadeVal">0.5 s</strong></label>
+          <input id="xfadeRange" type="range" min="0" max="5" step="0.1" value="0.5">
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btnMerge" class="primary" style="width:100%;">⚡ Fusionner les pistes</button>
+        </div>
+      </div>
+      <div id="trackList" class="track-list"></div>
+    </div>
+  </section>
+
+  <section id="tab-decoupe" class="tab-panel hidden">
+    <div class="card">
+      <h2><span>Forme d'onde & Sélection</span><span class="pill" id="durLabel">0.00 s</span></h2>
+      <canvas id="waveCanvas" width="800" height="150"></canvas>
+      <div class="row" style="margin-top:10px;">
+        <button id="btnPlayCut" class="primary">▶ Lire sélection</button>
+        <button id="btnStopPlay">⏹ Stop</button>
+        <button id="btnAddSplit">✂ Coupe au curseur</button>
+        <button id="btnTrimSel">◫ Garder sélection</button>
+        <button id="btnDelSel">🗑 Supprimer sélection</button>
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <label>Début sélection (s) : <strong id="startVal">0.00</strong></label>
+          <input id="startRange" type="range" min="0" max="10" step="0.01" value="0">
+        </div>
+        <div>
+          <label>Fin sélection (s) : <strong id="endVal">0.00</strong></label>
+          <input id="endRange" type="range" min="0" max="10" step="0.01" value="0">
+        </div>
+      </div>
+      <div id="splitMarkers" class="badge-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>Découpe fixe & Détection de silences</h2>
+      <div class="grid-2">
+        <div>
+          <label>Durée par morceau (secondes)</label>
+          <input id="chunkSec" type="number" min="1" max="3600" step="1" value="30">
+        </div>
+        <div style="display:flex;align-items:flex-end;">
+          <button id="btnChunkFixed" style="width:100%;">▦ Découper en morceaux fixes</button>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <label>Seuil silence (dB) : <strong id="silDbVal">-38 dB</strong></label>
+          <input id="silDbRange" type="range" min="-60" max="-15" step="1" value="-38">
+        </div>
+        <div>
+          <label>Durée min. silence (s) : <strong id="silDurVal">0.50 s</strong></label>
+          <input id="silDurRange" type="range" min="0.15" max="3.0" step="0.05" value="0.5">
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button id="btnAutoSil">✂ Découpe auto aux silences</button>
+        <button id="btnRemoveSil">🧹 Supprimer les silences</button>
+        <button id="btnDenoise">🎛 Réduction de bruit</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-effets" class="tab-panel hidden">
+    <div class="card">
+      <h2>Volume, Vitesse & Fondu</h2>
+      <div class="grid-2">
+        <div>
+          <label>Volume : <strong id="volVal">100%</strong></label>
+          <input id="volRange" type="range" min="0" max="250" step="1" value="100">
+        </div>
+        <div>
+          <label>Vitesse : <strong id="spdVal">1.00x</strong></label>
+          <input id="spdRange" type="range" min="0.5" max="2.0" step="0.05" value="1.0">
+        </div>
+        <div>
+          <label>Fondu d'entrée (Fade-in) : <strong id="fiVal">0.0 s</strong></label>
+          <input id="fiRange" type="range" min="0" max="10" step="0.1" value="0">
+        </div>
+        <div>
+          <label>Fondu de sortie (Fade-out) : <strong id="foVal">0.0 s</strong></label>
+          <input id="foRange" type="range" min="0" max="10" step="0.1" value="0">
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button id="btnNormalize">📏 Normaliser (-1 dB)</button>
+        <button id="btnApplyParams" class="primary">✓ Appliquer les modifications</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Égaliseur simple (Voix, Basses, Aigus)</h2>
+      <div class="row" style="margin-bottom:10px;">
+        <button class="eq-preset" data-b="0" data-v="0" data-t="0">Plat</button>
+        <button class="eq-preset" data-b="-2" data-v="6" data-t="3">Voix claire</button>
+        <button class="eq-preset" data-b="7" data-v="0" data-t="2">Basses boostées</button>
+        <button class="eq-preset" data-b="-1" data-v="2" data-t="6">Aigus brillants</button>
+      </div>
+      <div class="grid-2">
+        <div>
+          <label>Basses (120 Hz) : <strong id="bassVal">0 dB</strong></label>
+          <input id="bassRange" type="range" min="-12" max="12" step="1" value="0">
+        </div>
+        <div>
+          <label>Voix (1.2 kHz) : <strong id="voiceVal">0 dB</strong></label>
+          <input id="voiceRange" type="range" min="-12" max="12" step="1" value="0">
+        </div>
+        <div>
+          <label>Aigus (5 kHz) : <strong id="trebleVal">0 dB</strong></label>
+          <input id="trebleRange" type="range" min="-12" max="12" step="1" value="0">
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button id="btnApplyEq" class="primary">🎚 Appliquer l'égaliseur</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-export" class="tab-panel hidden">
+    <div class="card">
+      <h2>Métadonnées & Sonnerie</h2>
+      <div class="grid-2">
+        <div><label>Titre</label><input id="metaTitle" type="text" placeholder="Ex. Cours Chapitre 1"></div>
+        <div><label>Artiste / Auteur</label><input id="metaArtist" type="text" placeholder="Ex. Auteur"></div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button type="button" onclick="document.getElementById('coverInput').click()">🖼 Choisir pochette</button>
+        <input id="coverInput" type="file" accept="image/*" hidden>
+        <span id="coverName" class="hint">Aucune pochette</span>
+        <button id="btnRingtone">🔔 Sonnerie (30s max)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Format, Qualité & Partage</h2>
+      <div class="grid-2">
+        <div>
+          <label>Format d'export</label>
+          <select id="exportFmt">
+            <option value="wav">WAV</option>
+            <option value="mp3">MP3</option>
+            <option value="aac">AAC</option>
+            <option value="flac">FLAC</option>
+          </select>
+        </div>
+        <div>
+          <label>Qualité</label>
+          <select id="exportQual">
+            <option value="128">128 kbps</option>
+            <option value="192" selected>192 kbps</option>
+            <option value="320">320 kbps</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button id="btnExport" class="primary">⬇ Exporter</button>
+        <button id="btnShare">📤 Partager</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Projets enregistrés</h2>
+      <div class="grid-2">
+        <div><label>Nom du projet</label><input id="projName" type="text" placeholder="Projet_Audio_1"></div>
+        <div style="display:flex;align-items:flex-end;"><button id="btnSaveProj" class="primary" style="width:100%;">💾 Sauvegarder</button></div>
+      </div>
+      <div id="projList" class="track-list"></div>
+    </div>
+  </section>
+</div>
+
+<div class="status-bar">
+  <span class="status-txt" id="statusBar">Prêt · Aucun audio chargé</span>
+  <span class="pill" id="histInfo">↶0 | ↷0</span>
+</div>
+
+<script>
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function ensureCtx() {
+  if (!audioCtx) audioCtx = new AudioCtx();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+
+const state = {
+  tracks: [], activeBuffer: null, activeName: 'Aucune piste',
+  selStart: 0, selEnd: 0, splits: [],
+  undoStack: [], redoStack: [], dragIdx: null,
+  playingSource: null, recorder: null, recChunks: []
+};
+
+function setStatus(msg) { document.getElementById('statusBar').textContent = msg; }
+function updateHistBadge() { document.getElementById('histInfo').textContent = `↶${state.undoStack.length} | ↷${state.redoStack.length}`; }
+
+function cloneBuffer(buf) {
+  const ctx = ensureCtx();
+  const copy = ctx.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) copy.copyToChannel(new Float32Array(buf.getChannelData(ch)), ch);
+  return copy;
+}
+
+function setActiveBuffer(buf, name = 'Audio édité', recordHistory = true) {
+  if (recordHistory && state.activeBuffer) {
+    state.undoStack.push({ name: state.activeName, buffer: cloneBuffer(state.activeBuffer), selStart: state.selStart, selEnd: state.selEnd, splits: [...state.splits] });
+    state.redoStack = [];
+  }
+  state.activeBuffer = buf; state.activeName = name;
+  state.selStart = 0; state.selEnd = buf ? buf.duration : 0; state.splits = [];
+  syncRangeControls(); drawWaveform(); updateHistBadge();
+  setStatus(`${name} (${buf ? buf.duration.toFixed(2) + 's' : '0s'})`);
+}
+
+function syncRangeControls() {
+  const dur = state.activeBuffer ? state.activeBuffer.duration : 0;
+  document.getElementById('durLabel').textContent = `${dur.toFixed(2)} s`;
+  const sr = document.getElementById('startRange'), er = document.getElementById('endRange');
+  sr.max = er.max = Math.max(0.01, dur);
+  sr.value = Math.min(state.selStart, dur); er.value = Math.min(state.selEnd || dur, dur);
+  document.getElementById('startVal').textContent = Number(sr.value).toFixed(2);
+  document.getElementById('endVal').textContent = Number(er.value).toFixed(2);
+  renderSplits();
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+    if (btn.dataset.tab === 'decoupe') drawWaveform();
+  });
+});
+
+document.getElementById('btnTheme').addEventListener('click', () => { document.body.classList.toggle('light-theme'); drawWaveform(); });
+
+document.getElementById('btnUndo').addEventListener('click', () => {
+  if (!state.undoStack.length || !state.activeBuffer) return;
+  state.redoStack.push({ name: state.activeName, buffer: cloneBuffer(state.activeBuffer), selStart: state.selStart, selEnd: state.selEnd, splits: [...state.splits] });
+  const prev = state.undoStack.pop();
+  Object.assign(state, { activeBuffer: prev.buffer, activeName: prev.name, selStart: prev.selStart, selEnd: prev.selEnd, splits: prev.splits });
+  syncRangeControls(); drawWaveform(); updateHistBadge();
+});
+
+document.getElementById('btnRedo').addEventListener('click', () => {
+  if (!state.redoStack.length) return;
+  if (state.activeBuffer) state.undoStack.push({ name: state.activeName, buffer: cloneBuffer(state.activeBuffer), selStart: state.selStart, selEnd: state.selEnd, splits: [...state.splits] });
+  const next = state.redoStack.pop();
+  Object.assign(state, { activeBuffer: next.buffer, activeName: next.name, selStart: next.selStart, selEnd: next.selEnd, splits: next.splits });
+  syncRangeControls(); drawWaveform(); updateHistBadge();
+});
+
+document.getElementById('fileInput').addEventListener('change', async e => {
+  const ctx = ensureCtx();
+  for (const file of Array.from(e.target.files || [])) {
+    try {
+      const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+      state.tracks.push({ name: file.name, buffer: buf });
+    } catch { setStatus('Erreur : ' + file.name); }
+  }
+  e.target.value = ''; renderTracks();
+  if (state.tracks.length && !state.activeBuffer) setActiveBuffer(cloneBuffer(state.tracks[0].buffer), state.tracks[0].name, false);
+});
+
+document.getElementById('btnDemoTone').addEventListener('click', () => {
+  const ctx = ensureCtx(), sr = ctx.sampleRate, buf = ctx.createBuffer(2, sr * 3, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    for (let i = 0; i < d.length; i++) d[i] = 0.25 * Math.sin(2 * Math.PI * (ch ? 554.37 : 440) * (i / sr));
+  }
+  state.tracks.push({ name: 'Note_Test.wav', buffer: buf }); renderTracks(); setActiveBuffer(cloneBuffer(buf), 'Note_Test.wav', false);
+});
+
+document.getElementById('btnRecord').addEventListener('click', async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    state.recChunks = []; state.recorder = new MediaRecorder(stream);
+    state.recorder.ondataavailable = e => { if (e.data.size) state.recChunks.push(e.data); };
+    state.recorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(state.recChunks, { type: state.recorder.mimeType || 'audio/webm' });
+      const buf = await ensureCtx().decodeAudioData(await blob.arrayBuffer());
+      state.tracks.push({ name: 'Micro.wav', buffer: buf }); renderTracks(); setActiveBuffer(cloneBuffer(buf), 'Micro.wav', false);
+    };
+    state.recorder.start();
+    document.getElementById('btnRecord').classList.add('hidden');
+    document.getElementById('btnStopRec').classList.remove('hidden');
+  } catch { setStatus('Permission micro refusée'); }
+});
+
+document.getElementById('btnStopRec').addEventListener('click', () => {
+  if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
+  document.getElementById('btnStopRec').classList.add('hidden');
+  document.getElementById('btnRecord').classList.remove('hidden');
+});
+
+function renderTracks() {
+  document.getElementById('trackCount').textContent = `${state.tracks.length} piste(s)`;
+  const list = document.getElementById('trackList'); list.innerHTML = '';
+  state.tracks.forEach((tr, idx) => {
+    const el = document.createElement('div'); el.className = 'track-item'; el.draggable = true;
+    el.innerHTML = `<div class="track-meta"><div class="track-name">${idx + 1}. ${tr.name}</div><div class="track-sub">${tr.buffer.duration.toFixed(2)} s</div></div><div class="row"><button data-act="use" data-i="${idx}">Éditer</button><button data-act="up" data-i="${idx}">↑</button><button data-act="dn" data-i="${idx}">↓</button><button data-act="del" data-i="${idx}">✕</button></div>`;
+    el.addEventListener('dragstart', () => state.dragIdx = idx);
+    el.addEventListener('dragover', e => e.preventDefault());
+    el.addEventListener('drop', () => { if (state.dragIdx !== null && state.dragIdx !== idx) { const [m] = state.tracks.splice(state.dragIdx, 1); state.tracks.splice(idx, 0, m); renderTracks(); } });
+    list.appendChild(el);
+  });
+}
+
+document.getElementById('trackList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = Number(b.dataset.i), a = b.dataset.act;
+  if (a === 'use') { setActiveBuffer(cloneBuffer(state.tracks[i].buffer), state.tracks[i].name, false); document.querySelector('[data-tab="decoupe"]').click(); }
+  else if (a === 'up' && i > 0) { [state.tracks[i - 1], state.tracks[i]] = [state.tracks[i], state.tracks[i - 1]]; renderTracks(); }
+  else if (a === 'dn' && i < state.tracks.length - 1) { [state.tracks[i + 1], state.tracks[i]] = [state.tracks[i], state.tracks[i + 1]]; renderTracks(); }
+  else if (a === 'del') { state.tracks.splice(i, 1); renderTracks(); }
+});
+
+document.getElementById('xfadeRange').addEventListener('input', e => document.getElementById('xfadeVal').textContent = `${Number(e.target.value).toFixed(1)} s`);
+
+document.getElementById('btnMerge').addEventListener('click', () => {
+  if (!state.tracks.length) return;
+  const ctx = ensureCtx(), sr = state.tracks[0].buffer.sampleRate, chs = 2, xf = Number(document.getElementById('xfadeRange').value);
+  let total = 0; const starts = [];
+  state.tracks.forEach((tr, i) => {
+    const len = Math.floor(tr.buffer.duration * sr);
+    if (!i) { starts.push(0); total = len; }
+    else { const ov = Math.min(Math.floor(xf * sr), total, len), s = Math.max(0, total - ov); starts.push(s); total = Math.max(total, s + len); }
+  });
+  const out = ctx.createBuffer(chs, Math.max(1, total), sr);
+  state.tracks.forEach((tr, i) => {
+    for (let ch = 0; ch < chs; ch++) {
+      const src = tr.buffer.getChannelData(ch % tr.buffer.numberOfChannels), dst = out.getChannelData(ch);
+      for (let j = 0; j < tr.buffer.length; j++) dst[starts[i] + j] += src[j];
+    }
+  });
+  setActiveBuffer(out, `Fusion (${state.tracks.length})`); document.querySelector('[data-tab="decoupe"]').click();
+});
+
+const canvas = document.getElementById('waveCanvas'), wctx = canvas.getContext('2d');
+function drawWaveform() {
+  const w = canvas.width, h = canvas.height;
+  wctx.clearRect(0, 0, w, h);
+  if (!state.activeBuffer) return;
+  const dur = state.activeBuffer.duration || 1;
+  wctx.fillStyle = 'rgba(255,204,0,0.16)';
+  wctx.fillRect((state.selStart / dur) * w, 0, ((state.selEnd - state.selStart) / dur) * w, h);
+  const d = state.activeBuffer.getChannelData(0), step = Math.max(1, Math.floor(d.length / w));
+  wctx.strokeStyle = '#ffcc00'; wctx.beginPath();
+  for (let x = 0; x < w; x++) {
+    const st = x * step; let min = 1, max = -1;
+    for (let j = 0; j < step && st + j < d.length; j++) { if (d[st + j] < min) min = d[st + j]; if (d[st + j] > max) max = d[st + j]; }
+    wctx.moveTo(x, (1 + min) * h / 2); wctx.lineTo(x, (1 + max) * h / 2);
+  }
+  wctx.stroke();
+}
+
+canvas.addEventListener('click', e => {
+  if (!state.activeBuffer) return;
+  const r = canvas.getBoundingClientRect();
+  state.selStart = Number((Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * state.activeBuffer.duration).toFixed(2));
+  if (state.selEnd <= state.selStart) state.selEnd = state.activeBuffer.duration;
+  syncRangeControls(); drawWaveform();
+});
+
+document.getElementById('startRange').addEventListener('input', e => { state.selStart = Math.min(Number(e.target.value), state.selEnd); document.getElementById('startVal').textContent = state.selStart.toFixed(2); drawWaveform(); });
+document.getElementById('endRange').addEventListener('input', e => { state.selEnd = Math.max(Number(e.target.value), state.selStart); document.getElementById('endVal').textContent = state.selEnd.toFixed(2); drawWaveform(); });
+
+function sliceBuffer(buf, sSec, eSec) {
+  const ctx = ensureCtx(), sr = buf.sampleRate, s = Math.max(0, Math.floor(sSec * sr)), e = Math.min(buf.length, Math.floor(eSec * sr));
+  const out = ctx.createBuffer(buf.numberOfChannels, Math.max(1, e - s), sr);
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) out.copyToChannel(buf.getChannelData(ch).subarray(s, e), ch);
+  return out;
+}
+
+document.getElementById('btnPlayCut').addEventListener('click', () => {
+  if (!state.activeBuffer) return;
+  if (state.playingSource) try { state.playingSource.stop(); } catch {}
+  const ctx = ensureCtx(), src = ctx.createBufferSource();
+  src.buffer = state.activeBuffer; src.connect(ctx.destination);
+  src.start(0, state.selStart, Math.max(0.05, state.selEnd - state.selStart));
+  state.playingSource = src;
+});
+document.getElementById('btnStopPlay').addEventListener('click', () => { if (state.playingSource) try { state.playingSource.stop(); } catch {} });
+document.getElementById('btnTrimSel').addEventListener('click', () => { if (state.activeBuffer) setActiveBuffer(sliceBuffer(state.activeBuffer, state.selStart, state.selEnd), state.activeName + ' [extrait]'); });
+document.getElementById('btnDelSel').addEventListener('click', () => {
+  if (!state.activeBuffer) return;
+  const b = state.activeBuffer, sr = b.sampleRate, s = Math.floor(state.selStart * sr), e = Math.floor(state.selEnd * sr);
+  const out = ensureCtx().createBuffer(b.numberOfChannels, Math.max(1, b.length - (e - s)), sr);
+  for (let ch = 0; ch < b.numberOfChannels; ch++) { const src = b.getChannelData(ch), dst = out.getChannelData(ch); dst.set(src.subarray(0, s), 0); dst.set(src.subarray(e), s); }
+  setActiveBuffer(out, state.activeName + ' [coupé]');
+});
+
+document.getElementById('btnChunkFixed').addEventListener('click', () => {
+  if (!state.activeBuffer) return;
+  const sec = Math.max(1, Number(document.getElementById('chunkSec').value) || 30);
+  for (let t = 0, p = 1; t < state.activeBuffer.duration; t += sec, p++) {
+    state.tracks.push({ name: `${state.activeName}_p${p}.wav`, buffer: sliceBuffer(state.activeBuffer, t, Math.min(state.activeBuffer.duration, t + sec)) });
+  }
+  renderTracks(); setStatus('Morceaux fixes ajoutés');
+});
+
+function renderSplits() { document.getElementById('splitMarkers').innerHTML = state.splits.map(s => `<span class="chip">✂ ${s.toFixed(2)}s</span>`).join(''); }
+
+document.getElementById('btnAutoSil').addEventListener('click', () => {
+  if (!state.activeBuffer) return;
+  const amp = Math.pow(10, Number(document.getElementById('silDbRange').value) / 20), minD = Number(document.getElementById('silDurRange').value);
+  const sr = state.activeBuffer.sampleRate, d = state.activeBuffer.getChannelData(0), win = Math.max(1, Math.floor(sr * 0.02));
+  let st = null; state.splits = [];
+  for (let i = 0; i < d.length; i += win) {
+    let rms = 0; for (let j = i; j < Math.min(d.length, i + win); j++) rms += d[j] * d[j];
+    rms = Math.sqrt(rms / win); const t = i / sr;
+    if (rms < amp && st === null) st = t;
+    else if (rms >= amp && st !== null) { if (t - st >= minD) state.splits.push(Number(((st + t) / 2).toFixed(2))); st = null; }
+  }
+  renderSplits(); drawWaveform();
+});
+
+document.getElementById('btnRemoveSil').addEventListener('click', () => {
+  if (!state.activeBuffer) return;
+  const amp = Math.pow(10, Number(document.getElementById('silDbRange').value) / 20), b = state.activeBuffer, d = b.getChannelData(0);
+  const kept = []; for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) >= amp) kept.push(d[i]);
+  const out = ensureCtx().createBuffer(1, Math.max(1, kept.length), b.sampleRate);
+  out.copyToChannel(new Float32Array(kept), 0);
+  setActiveBuffer(out, state.activeName + ' [sans silences]');
+});
+
+document.getElementById('btnDenoise').addEventListener('click', () => {
+  if (!state.activeBuffer) return;
+  const b = state.activeBuffer, out = ensureCtx().createBuffer(b.numberOfChannels, b.length, b.sampleRate);
+  for (let ch = 0; ch < b.numberOfChannels; ch++) {
+    const s = b.getChannelData(ch), o = out.getChannelData(ch); let prev = 0;
+    for (let i = 0; i < s.length; i++) { const g = Math.abs(s[i]) < 0.015 ? s[i] * 0.25 : s[i]; o[i] = 0.75 * g + 0.25 * prev; prev = g; }
+  }
+  setActiveBuffer(out, state.activeName + ' [bruit réduit]');
+});
+
+['vol', 'spd', 'fi', 'fo', 'bass', 'voice', 'treble'].forEach(k => {
+  const inp = document.getElementById(k + 'Range'), lbl = document.getElementById(k + 'Val');
+  inp.addEventListener('input', () => {
+    const v = Number(inp.value);
+    lbl.textContent = k === 'vol' ? `${v}%` : k === 'spd' ? `${v.toFixed(2)}x` : (k === 'fi' || k === 'fo') ? `${v.toFixed(1)} s` : `${v > 0 ? '+' : ''}${v} dB`;
+  });
+});
+
+document.querySelectorAll('.eq-preset').forEach(btn => btn.addEventListener('click', () => {
+  ['bass', 'voice', 'treble'].forEach(k => { document.getElementById(k + 'Range').value = btn.dataset[k[0]]; document.getElementById(k + 'Range').dispatchEvent(new Event('input')); });
+}));
+
+document.getElementById('btnNormalize').addEventListener('click', () => {
+  if (!state.activeBuffer) return;
+  const b = state.activeBuffer; let peak = 0;
+  for (let ch = 0; ch < b.numberOfChannels; ch++) for (const v of b.getChannelData(ch)) if (Math.abs(v) > peak) peak = Math.abs(v);
+  if (!peak) return;
+  const gain = Math.pow(10, -1 / 20) / peak, out = ensureCtx().createBuffer(b.numberOfChannels, b.length, b.sampleRate);
+  for (let ch = 0; ch < b.numberOfChannels; ch++) { const s = b.getChannelData(ch), o = out.getChannelData(ch); for (let i = 0; i < s.length; i++) o[i] = Math.max(-1, Math.min(1, s[i] * gain)); }
+  setActiveBuffer(out, state.activeName + ' [normalisé]');
+});
+
+document.getElementById('btnApplyParams').addEventListener('click', () => {
+  if (!state.activeBuffer) return;
+  const vol = Number(document.getElementById('volRange').value) / 100, spd = Number(document.getElementById('spdRange').value);
+  const fi = Number(document.getElementById('fiRange').value), fo = Number(document.getElementById('foRange').value);
+  const b = state.activeBuffer, sr = b.sampleRate, newLen = Math.max(1, Math.floor(b.length / spd));
+  const out = ensureCtx().createBuffer(b.numberOfChannels, newLen, sr), fiS = Math.floor(fi * sr), foS = Math.floor(fo * sr);
+  for (let ch = 0; ch < b.numberOfChannels; ch++) {
+    const s = b.getChannelData(ch), o = out.getChannelData(ch);
+    for (let i = 0; i < newLen; i++) {
+      let val = s[Math.min(b.length - 1, Math.floor(i * spd))] * vol;
+      if (fiS > 0 && i < fiS) val *= i / fiS;
+      if (foS > 0 && i > newLen - foS) val *= Math.max(0, (newLen - i) / foS);
+      o[i] = Math.max(-1, Math.min(1, val));
+    }
+  }
+  setActiveBuffer(out, state.activeName + ' [modifié]');
+});
+
+document.getElementById('btnApplyEq').addEventListener('click', async () => {
+  if (!state.activeBuffer) return;
+  const off = new OfflineAudioContext(state.activeBuffer.numberOfChannels, state.activeBuffer.length, state.activeBuffer.sampleRate);
+  const src = off.createBufferSource(); src.buffer = state.activeBuffer;
+  const low = off.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 120; low.gain.value = Number(document.getElementById('bassRange').value);
+  const mid = off.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1200; mid.gain.value = Number(document.getElementById('voiceRange').value);
+  const high = off.createBiquadFilter(); high.type = 'highshelf'; high.frequency.value = 5000; high.gain.value = Number(document.getElementById('trebleRange').value);
+  src.connect(low); low.connect(mid); mid.connect(high); high.connect(off.destination); src.start(0);
+  setActiveBuffer(await off.startRendering(), state.activeName + ' [EQ]');
+});
+
+function toWavBlob(buf) {
+  const chs = buf.numberOfChannels, sr = buf.sampleRate, len = buf.length, dataSize = len * chs * 2;
+  const ab = new ArrayBuffer(44 + dataSize), v = new DataView(ab);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + dataSize, true); ws(8, 'WAVE'); ws(12, 'fmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, chs, true); v.setUint32(24, sr, true); v.setUint32(28, sr * chs * 2, true);
+  v.setUint16(32, chs * 2, true); v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, dataSize, true);
+  let off = 44;
+  for (let i = 0; i < len; i++) for (let ch = 0; ch < chs; ch++) {
+    const s = Math.max(-1, Math.min(1, buf.getChannelData(ch)[i]));
+    v.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true); off += 2;
+  }
+  return new Blob([ab], { type: 'audio/wav' });
+}
+
+function downloadBuf(buf, name) {
+  const url = URL.createObjectURL(toWavBlob(buf)), a = document.createElement('a');
+  a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
+document.getElementById('btnRingtone').addEventListener('click', () => {
+  if (!state.activeBuffer) return;
+  const ring = sliceBuffer(state.activeBuffer, state.selStart, Math.min(state.activeBuffer.duration, state.selStart + 30));
+  downloadBuf(ring, 'Sonnerie.wav');
+});
+
+document.getElementById('btnExport').addEventListener('click', () => {
+  if (!state.activeBuffer) return;
+  const fmt = document.getElementById('exportFmt').value;
+  const base = (document.getElementById('metaTitle').value || state.activeName).replace(/[^\w\-]+/g, '_');
+  downloadBuf(state.activeBuffer, `${base}.${fmt}`);
+});
+
+document.getElementById('btnShare').addEventListener('click', async () => {
+  if (!state.activeBuffer) return;
+  const file = new File([toWavBlob(state.activeBuffer)], 'audio_export.wav', { type: 'audio/wav' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch {} }
+  window.open('https://wa.me/?text=' + encodeURIComponent('Partage audio : ' + (document.getElementById('metaTitle').value || state.activeName)), '_blank');
+});
+
+function renderProjects() {
+  const list = JSON.parse(localStorage.getItem('audio_pro_projects') || '[]');
+  document.getElementById('projList').innerHTML = list.map((p, i) => `<div class="track-item"><div class="track-meta"><div class="track-name">${p.name}</div><div class="track-sub">${p.title || ''} · ${p.artist || ''}</div></div><button onclick="loadProj(${i})">Charger</button></div>`).join('');
+}
+
+document.getElementById('btnSaveProj').addEventListener('click', () => {
+  const list = JSON.parse(localStorage.getItem('audio_pro_projects') || '[]');
+  list.unshift({ name: document.getElementById('projName').value || 'Projet', title: document.getElementById('metaTitle').value, artist: document.getElementById('metaArtist').value });
+  localStorage.setItem('audio_pro_projects', JSON.stringify(list.slice(0, 20))); renderProjects();
+});
+
+window.loadProj = i => {
+  const p = JSON.parse(localStorage.getItem('audio_pro_projects') || '[]')[i];
+  if (p) { document.getElementById('metaTitle').value = p.title || ''; document.getElementById('metaArtist').value = p.artist || ''; }
+};
+
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+renderProjects();
+</script>
+</body>
+</html>
